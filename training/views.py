@@ -28,6 +28,19 @@ def register(request):
 
             # TODO: refactor this into forms:
             identifier = form.cleaned_data["training_identifier"]
+            requester_email = form.cleaned_data["email"]
+            requester_name = form.cleaned_data["name"]
+            start_date = form.cleaned_data["start"]
+            end_date = form.cleaned_data["end"]
+            
+            # Log new request creation
+            logger.info(
+                f"New TIaaS request created: identifier='{identifier}', "
+                f"requester=({requester_email}), "
+                f"dates={start_date} to {end_date}, "
+                f"attendance={form.cleaned_data.get('attendance', 'N/A')}"
+            )
+            
             if settings.TIAAS_SEND_EMAIL_TO:
                 try:
                     result = send_mail(
@@ -80,7 +93,9 @@ def register(request):
             return HttpResponseRedirect(reverse("thanks"))
 
         # Form was invalid
-        logger.warning(f"Location: {form.data['location']}")
+        logger.warning(
+            f"Form submission failed with validation errors: {dict(form.errors)}"
+        )
 
     # if a GET (or any other method) we'll create a blank form
     else:
@@ -374,6 +389,11 @@ def join(request, training_id):
     ################
 
     add_group_user(group_id, user)
+    
+    logger.info(
+        f"User '{user}' (Galaxy ID: {user}) successfully joined training '{training_id}' "
+        f"(role_id: {role_id}, group_id: {group_id})"
+    )
 
     return render(
         request,
