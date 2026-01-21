@@ -29,32 +29,53 @@ def register(request):
             # TODO: refactor this into forms:
             identifier = form.cleaned_data["training_identifier"]
             if settings.TIAAS_SEND_EMAIL_TO:
-                send_mail(
-                    f"New TIaaS Request ({identifier})",
-                    (
-                        "A new TIaaS request has been received. View it in the"
-                        " admin dashboard: "
-                        f"{settings.GALAXY_URL}/tiaas/admin/training/training/"
-                        "?processed__exact=UN"
-                    ),
-                    settings.TIAAS_SEND_EMAIL_FROM,
-                    [settings.TIAAS_SEND_EMAIL_TO],
-                    fail_silently=True,  # TODO should handle and log
-                )
+                try:
+                    result = send_mail(
+                        f"New TIaaS Request ({identifier})",
+                        (
+                            "A new TIaaS request has been received. View it in the"
+                            " admin dashboard: "
+                            f"{settings.GALAXY_URL}/tiaas/admin/training/training/"
+                            "?processed__exact=UN"
+                        ),
+                        settings.TIAAS_SEND_EMAIL_FROM,
+                        [settings.TIAAS_SEND_EMAIL_TO],
+                        fail_silently=False,
+                    )
+                    logger.info(
+                        f"Admin notification email sent for training request '{identifier}' "
+                        f"to {settings.TIAAS_SEND_EMAIL_TO} (result: {result})"
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to send admin notification email for training request '{identifier}': {e}",
+                        exc_info=True
+                    )
             if settings.TIAAS_SEND_EMAIL_TO_REQUESTER:
-                send_mail(
-                    f"TIaaS Request confirmation: ({identifier})",
-                    (
-                        f'Dear {form.cleaned_data["name"]},\n\n'
-                        "Thanks for requesting a new TIaaS allocation.\n"
-                        "We will contact you to let you know when your request"
-                        " has been reviewed.\n\n"
-                        f"Regards,\nThe {settings.TIAAS_OWNER} team"
-                    ),
-                    settings.TIAAS_SEND_EMAIL_FROM,
-                    [form.cleaned_data["email"]],
-                    fail_silently=True,  # TODO should handle and log
-                )
+                try:
+                    result = send_mail(
+                        f"TIaaS Request confirmation: ({identifier})",
+                        (
+                            f'Dear {form.cleaned_data["name"]},\n\n'
+                            "Thanks for requesting a new TIaaS allocation.\n"
+                            "We will contact you to let you know when your request"
+                            " has been reviewed.\n\n"
+                            f"Regards,\nThe {settings.TIAAS_OWNER} team"
+                        ),
+                        settings.TIAAS_SEND_EMAIL_FROM,
+                        [form.cleaned_data["email"]],
+                        fail_silently=False,
+                    )
+                    logger.info(
+                        f"Confirmation email sent for training request '{identifier}' "
+                        f"to {form.cleaned_data['email']} (result: {result})"
+                    )
+                except Exception as e:
+                    logger.error(
+                        f"Failed to send confirmation email for training request '{identifier}' "
+                        f"to {form.cleaned_data['email']}: {e}",
+                        exc_info=True
+                    )
 
             return HttpResponseRedirect(reverse("thanks"))
 
